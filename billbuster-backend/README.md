@@ -1,6 +1,17 @@
-# BillBuster Backend (Member 2)
+# BillBuster: Smart Bill Analyzer
 
-Spring Boot 3 + MySQL + JWT login. It handles users, bills, uploads, dashboard data, predictions and alerts.
+One Java project: Spring Boot 3 + MySQL + JWT login, with the website built in.
+Open **http://localhost:8080** after starting it, create an account, and click **Load sample bills**.
+
+| Member | Part | Where it is |
+|---|---|---|
+| 1 | Website (dashboard, scanner, history, alerts, meters) | `src/main/resources/static/` (HTML, CSS, JavaScript, Chart.js) |
+| 2 | Backend: login, APIs, database | `controller`, `service`, `model`, `repository`, `security` |
+| 3 | OCR and bill scanning (Tesseract + PDF reading) | `integration/ocr/` |
+| 4 | Prediction and spike detection | `integration/TrendPredictor.java`, `AverageSpikeDetector.java`, `service/DashboardService.java` |
+
+Every number on the website (cards, charts, badges, history) comes from `GET /api/dashboard`, which works out
+all percentages and SPIKE/NORMAL statuses from the same bills with the same rule, so they always agree.
 
 ## 1. Run it (first time)
 
@@ -8,7 +19,7 @@ You need **Java 17+** and an IDE (IntelliJ IDEA Community is easiest). **No MySQ
 
 1. Open the `billbuster-backend` folder in IntelliJ, wait for Maven to download everything, then run `BillBusterApplication`.
    (Or in a terminal: `mvn spring-boot:run`.)
-2. Open **http://localhost:8080/swagger-ui.html**. It shows every API and lets you try them in the browser.
+2. Open **http://localhost:8080** for the website, or **http://localhost:8080/swagger-ui.html** to try every API.
 
 By default it uses **H2**, a built-in database saved in the `data/` folder. See the tables at
 http://localhost:8080/h2-console (JDBC URL `jdbc:h2:file:./data/billbuster`, user `sa`, empty password).
@@ -21,7 +32,19 @@ Tables are created automatically from the entity classes (`ddl-auto=update`).
 
 No Java code changes are needed.
 
-## 2. Try it in 1 minute (Swagger or Postman)
+## Set up OCR (reading photos of bills)
+
+Digital PDF bills (downloaded from BESCOM/BWSSB) are read without any setup. For **photos and scanned PDFs**:
+
+1. Download `eng.traineddata` from https://github.com/tesseract-ocr/tessdata_fast (click the file, then the download button).
+2. Put it in a folder named `tessdata` inside `billbuster-backend` (next to `pom.xml`).
+3. Restart the app.
+
+On Windows the Tesseract library comes inside the Tess4J dependency, so nothing else needs installing.
+Without the file, uploads still work: the fields are left empty for the user to fill in.
+Check the reading rules with `mvn test` (BillTextParserTest).
+
+## 2. Try the API in 1 minute (Swagger or Postman)
 
 1. `POST /api/auth/register`
    ```json
@@ -78,24 +101,23 @@ Errors always look like:
 
 **Member 1 (Frontend):** all JSON shapes are in `dto/Dtos.java`. Save the token after login (e.g. localStorage) and send it as `Authorization: Bearer <token>`. CORS already allows `http://localhost:5173`, `:3000` and `127.0.0.1:5500` (Live Server). Change `billbuster.frontend-url` if yours differs.
 
-**Member 3 (OCR):** implement `integration/BillExtractor.java`:
-```java
-@Component @Primary
-public class TesseractBillExtractor implements BillExtractor {
-    public ExtractedBill extract(Path billFile) throws Exception { ... }
-}
-```
-Return `null` for any field you can't read. Until then, `NoOpBillExtractor` is used and uploads are marked "needs review".
+**Member 3 (OCR):** `TesseractBillExtractor` reads the text (PDF text directly, or Tesseract OCR for photos) and
+`BillTextParser` finds units, amount, meter readings, bill month, due date and consumer number with regular
+expressions. Add patterns there if your bills use other labels, and a test case in `BillTextParserTest`.
 
-**Member 4 (AI & Analytics):** implement `UsagePredictor` and/or `SpikeDetector` the same way (`@Component @Primary`). The defaults are a weighted moving average and a "30% above recent average" check, so the app works before your version is ready.
+**Member 4 (AI & Analytics):** `TrendPredictor` averages a weighted 3-month moving average with a linear
+regression over the last 6 months (see the comments for the maths, and `TrendPredictorTest`).
+A bill is a spike when its units are `spike-factor` × (average of the 3 bills before it) or more.
 
 ## 5. Project structure
 
 ```
+src/main/resources/static   the website: index.html (login), app.html + js/app.js (dashboard and pages),
+                            js/mascots.js (our own SVG mascots), css/app.css, js/vendor/chart.umd.min.js
 com.billbuster
 ├── controller    REST endpoints (Auth, Connection, Bill, Insight)
 ├── service       business logic, smart checks, scheduler, demo data
-├── integration   contracts for Member 3 and 4 + default versions
+├── integration   OCR (ocr/), prediction and spike detection, with their contracts
 ├── model         JPA entities: User, UtilityConnection, Bill, Alert, Prediction
 ├── repository    Spring Data repositories
 ├── security      JWT creation/checking, security config, current user
@@ -107,7 +129,14 @@ com.billbuster
 
 - `billbuster.free-units-limit=200`: Gruha Jyothi free units per month
 - `billbuster.spike-factor=1.3`: alert when usage is 30% above the recent average
+- `billbuster.ocr.tessdata-path=tessdata`: folder with `eng.traineddata` for OCR
+- MySQL settings can also come from the environment: `DB_URL`, `DB_USER`, `DB_PASSWORD`
 - `billbuster.jwt.secret`: change before demo day (32+ characters)
 - Due-date reminders run every day at 9:00 AM India time (`ReminderScheduler`)
 
 Sample data amounts use a flat demo rate, not the real BESCOM tariff.
+
+## 7. Credits
+
+Chart.js (MIT licence) is included in `static/js/vendor`. Fonts: Baloo 2 and Nunito (SIL Open Font Licence).
+The mascots are original drawings made for BillBuster.

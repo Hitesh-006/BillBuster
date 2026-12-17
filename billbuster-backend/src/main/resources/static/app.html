@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BillBuster: Smart Bill Analyzer</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#dashboard" id="brand" aria-label="BillBuster home"></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#dashboard"><span class="ico" aria-hidden="true">🏠</span> Dashboard</a>
+      <a href="#scan"><span class="ico" aria-hidden="true">📷</span> Scan bill</a>
+      <a href="#history"><span class="ico" aria-hidden="true">📋</span> History</a>
+      <a href="#alerts"><span class="ico" aria-hidden="true">🔔</span> Alerts <span class="count" id="alert-count" hidden></span></a>
+      <a href="#meters"><span class="ico" aria-hidden="true">⚙️</span> Meters</a>
+    </nav>
+    <div class="menu">
+      <button class="avatar" id="avatar" aria-haspopup="true" aria-expanded="false" aria-controls="menu-panel"></button>
+      <div class="menu-panel" id="menu-panel" hidden>
+        <p id="menu-name"></p>
+        <button id="logout">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <dialog id="dialog"></dialog>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

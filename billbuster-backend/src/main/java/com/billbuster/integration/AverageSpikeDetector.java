@@ -4,7 +4,9 @@ import com.billbuster.model.Bill;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /** Default: flags a bill whose units are more than spike-factor x the average of the last 3 bills. */
@@ -35,7 +37,7 @@ public class AverageSpikeDetector implements SpikeDetector {
             return Optional.of(String.format(
                     "Your %s usage for %s is %d%% higher than your recent average (%.0f vs %.0f units). "
                     + "Check for a faulty appliance or leak.",
-                    what, latest.getBillMonth(), percent, latest.getUnits(), avg));
+                    what, DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH).format(latest.getBillMonth()), percent, latest.getUnits(), avg));
         }
         return Optional.empty();
     }

@@ -11,11 +11,16 @@ import com.billbuster.repository.BillRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 /** Runs after every saved bill: spike detection (Member 4) and the free-units (Gruha Jyothi) check. */
 @Service
 public class SmartCheckService {
+
+    /** "Nov 2026" in alert messages. */
+    public static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
 
     private final BillRepository billRepository;
     private final AlertRepository alertRepository;
@@ -49,11 +54,11 @@ public class SmartCheckService {
             if (used > freeUnitsLimit) {
                 alertRepository.save(new Alert(user, String.format(
                         "You used %.0f units in %s, above the %.0f free-unit limit. You may be charged for this month.",
-                        used, bill.getBillMonth(), freeUnitsLimit), AlertType.LIMIT));
+                        used, MONTH.format(bill.getBillMonth()), freeUnitsLimit), AlertType.LIMIT));
             } else if (used >= 0.9 * freeUnitsLimit) {
                 alertRepository.save(new Alert(user, String.format(
                         "Careful: %.0f of your %.0f free units used in %s.",
-                        used, freeUnitsLimit, bill.getBillMonth()), AlertType.LIMIT));
+                        used, freeUnitsLimit, MONTH.format(bill.getBillMonth())), AlertType.LIMIT));
             }
         }
     }

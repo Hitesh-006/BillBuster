@@ -39,6 +39,10 @@ public class SecurityConfig {
                 .requestMatchers(antMatcher("/api/auth/**"), antMatcher("/swagger-ui/**"),
                                  antMatcher("/swagger-ui.html"), antMatcher("/v3/api-docs/**"),
                                  antMatcher("/h2-console/**"), antMatcher("/error")).permitAll()
+                // The website itself (pages, scripts, pictures). Its data still needs a login.
+                .requestMatchers(antMatcher("/"), antMatcher("/index.html"), antMatcher("/app.html"),
+                                 antMatcher("/css/**"), antMatcher("/js/**"), antMatcher("/img/**"),
+                                 antMatcher("/favicon.svg")).permitAll()
                 .anyRequest().authenticated())
             // Not logged in -> 401 instead of a login page
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

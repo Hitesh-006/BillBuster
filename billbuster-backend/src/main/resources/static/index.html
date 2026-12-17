@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BillBuster: Smart Bill Analyzer</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <main class="auth">
+    <section class="card auth-card">
+      <div class="auth-hero">
+        <div class="crew" id="crew"></div>
+        <h1>Bill<span>Buster</span></h1>
+        <p><strong>Smart Bill Analyzer</strong> for your electricity and water bills.</p>
+        <ul>
+          <li>Scan a bill photo or PDF; the details are read for you</li>
+          <li>See next month's bill before it arrives</li>
+          <li>Get warned about sudden spikes: a leak or a faulty appliance</li>
+        </ul>
+      </div>
+
+      <div class="auth-form">
+        <div class="tabs" role="tablist" aria-label="Log in or create an account">
+          <button role="tab" id="tab-login" aria-selected="true" aria-controls="login">Log in</button>
+          <button role="tab" id="tab-register" aria-selected="false" aria-controls="register">Create account</button>
+        </div>
+
+        <p id="message" class="notice" hidden role="alert"></p>
+
+        <form id="login" class="form" role="tabpanel" aria-labelledby="tab-login">
+          <h2>Welcome back</h2>
+          <label>Email <input name="email" type="email" autocomplete="email" required></label>
+          <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="btn" type="submit">Log in</button>
+        </form>
+
+        <form id="register" class="form" role="tabpanel" aria-labelledby="tab-register" hidden>
+          <h2>Create your account</h2>
+          <label>Name <input name="name" autocomplete="name" required></label>
+          <label>Email <input name="email" type="email" autocomplete="email" required></label>
+          <label>Password <span class="hint">At least 6 characters</span>
+            <input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
+          <label>City <span class="hint">Optional</span> <input name="city" autocomplete="address-level2" placeholder="Bengaluru"></label>
+          <button class="btn" type="submit">Create account</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { api, session } from '/js/api.js';
+    import { mascot } from '/js/mascots.js';
+
+    if (session.token) location.replace('/app.html');
+
+    document.getElementById('crew').innerHTML =
+      mascot('spark', { size: 70 }) + mascot('engineer', { size: 110, label: 'BillBuster engineer mascot' }) + mascot('droplet', { size: 70 });
+
+    const message = document.getElementById('message');
+    const show = (text, kind = 'error') => {
+      message.textContent = text;
+      message.className = `notice ${kind}`;
+      message.hidden = false;
+    };
+    if (new URLSearchParams(location.search).has('expired')) show('Your session ended. Please log in again.', 'info');
+
+    const tabs = { login: document.getElementById('tab-login'), register: document.getElementById('tab-register') };
+    function select(name) {
+      for (const [key, tab] of Object.entries(tabs)) {
+        const on = key === name;
+        tab.setAttribute('aria-selected', String(on));
+        document.getElementById(key).hidden = !on;
+      }
+      message.hidden = true;
+    }
+    tabs.login.onclick = () => select('login');
+    tabs.register.onclick = () => select('register');
+
+    async function submit(event, path) {
+      event.preventDefault();
+      const form = event.target;
+      const button = form.querySelector('button');
+      const body = Object.fromEntries(new FormData(form));
+      button.disabled = true;
+      try {
+        session.save(await api(path, { method: 'POST', body }));
+        location.href = '/app.html';
+      } catch (e) {
+        show(e.message);
+      } finally {
+        button.disabled = false;
+      }
+    }
+    document.getElementById('login').onsubmit = (e) => submit(e, '/auth/login');
+    document.getElementById('register').onsubmit = (e) => submit(e, '/auth/register');
+  </script>
+</body>
+</html>

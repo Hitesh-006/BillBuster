@@ -42,7 +42,7 @@ public class ReminderScheduler {
             String what = b.getConnection().getType().name().toLowerCase();
             String amount = b.getAmount() == null ? "" : String.format(" (Rs %.0f)", b.getAmount());
             alertRepository.save(new Alert(b.getConnection().getUser(),
-                    "Your " + what + " bill for " + b.getBillMonth() + amount + " " + text + ".", AlertType.DUE));
+                    "Your " + what + " bill for " + SmartCheckService.MONTH.format(b.getBillMonth()) + amount + " " + text + ".", AlertType.DUE));
             n++;
         }
         return n;

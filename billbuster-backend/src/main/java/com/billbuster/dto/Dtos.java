@@ -76,7 +76,12 @@ public final class Dtos {
                                      Double predictedAmount, String method) {}
 
     // ---------- Dashboard ----------
-    public record MonthPoint(LocalDate month, Double units, Double amount) {}
+    /**
+     * One bill on the chart. changePercent compares its units with the average of the 3 bills before it;
+     * spike is true when that is at or above the spike factor. Null/false when there is no earlier bill.
+     */
+    public record MonthPoint(Long billId, LocalDate month, Double units, Double amount,
+                             Double changePercent, boolean spike) {}
 
     public record ConnectionSummary(
             ConnectionResponse connection,
@@ -86,9 +91,21 @@ public final class Dtos {
             List<MonthPoint> history,
             /** Only for electricity: free units used vs limit (Gruha Jyothi). */
             Double freeUnitsLimit,
-            Double freeUnitsUsedPercent) {}
+            Double freeUnitsUsedPercent,
+            /** Average units of the 3 bills before the latest one (null if there are none). */
+            Double recentAverageUnits,
+            /** Latest units compared with recentAverageUnits, in percent (+29.3 means 29.3% higher). */
+            Double changePercent,
+            /** NORMAL, SPIKE, or NO_DATA when there are no bills yet. */
+            String status,
+            /** Next month's prediction (null without bills). Not saved; GET /api/predictions/{id} saves one. */
+            PredictionResponse prediction,
+            /** Predicted amount compared with the latest bill's amount, in percent. */
+            Double predictionChangePercent) {}
 
-    public record DashboardResponse(String userName, long unreadAlerts, List<ConnectionSummary> connections) {}
+    /** spikeFactor is the rule used for every SPIKE above (1.3 = 30% over the recent average). */
+    public record DashboardResponse(String userName, long unreadAlerts, double spikeFactor,
+                                    List<ConnectionSummary> connections) {}
 
     // ---------- Errors ----------
     public record ErrorResponse(int status, String error, String message, LocalDateTime time) {}
