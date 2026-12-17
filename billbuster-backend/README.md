@@ -140,3 +140,28 @@ Sample data amounts use a flat demo rate, not the real BESCOM tariff.
 
 Chart.js (MIT licence) is included in `static/js/vendor`. Fonts: Baloo 2 and Nunito (SIL Open Font Licence).
 The mascots are original drawings made for BillBuster.
+
+## 8. Deploy online (free)
+
+The website and API run on **Render** (Docker, free plan); the data lives in **TiDB Cloud Starter**,
+a free MySQL-compatible database. The `Dockerfile` builds the app and installs Tesseract, and
+`application-prod.properties` reads every secret from environment variables.
+
+1. **Database:** sign up at tidbcloud.com, create a **Starter** cluster, click **Connect**, choose
+   *Java / JDBC*, and note the host, user and password (generate a password if asked).
+2. **Website:** at render.com choose **New → Web Service**, connect the GitHub repo, set
+   **Root Directory** to `billbuster-backend`, **Language/Runtime** to `Docker`, plan **Free**.
+3. Add these **Environment Variables** on Render:
+
+   | Key | Value |
+   |---|---|
+   | `DB_URL` | `jdbc:mysql://<host>:4000/billbuster?sslMode=VERIFY_IDENTITY&enabledTLSProtocols=TLSv1.2,TLSv1.3&createDatabaseIfNotExist=true` |
+   | `DB_USER` | the user from TiDB (looks like `xxxx.root`) |
+   | `DB_PASSWORD` | the TiDB password |
+   | `JWT_SECRET` | any long random text, 32+ characters |
+
+4. **Deploy.** The first build takes about 5–10 minutes. Open the `https://...onrender.com` address,
+   create an account and click **Load sample bills**.
+
+The free Render plan sleeps after 15 minutes without visitors; the first visit after that takes
+about a minute. Open the site a few minutes before a demo.
